@@ -34,14 +34,14 @@ body{margin:0;min-height:100vh;background:#F2F4F7;color:var(--ink);font-family:-
 </head>
 <body>
 <div class="load" id="load">読み込んでいます…</div>
-<script src="crypto.js?v=mx1onney"></script>
+<script src="crypto.js?v=mx1tf18q"></script>
 <script>
 (async function () {
   const ID = "kakeibo", SITE = {"salt":"b8j/k89hxRTcldfUHYJOqA==","iter":200000};
   // 家計簿の本体（暗号化済み）を取ってくる。通信できないときは、この端末に残しておいた前回の本体を使う
   const KEEP = "sora.app.kakeibo";
   async function file() {
-    try { const r = await fetch("tools/" + ID + ".json?v=mx1onney"); if (!r.ok) throw new Error("http"); const t = await r.text(); JSON.parse(t); try { localStorage.setItem(KEEP, t); } catch (e) {} return JSON.parse(t); }
+    try { const r = await fetch("tools/" + ID + ".json?v=mx1tf18q"); if (!r.ok) throw new Error("http"); const t = await r.text(); JSON.parse(t); try { localStorage.setItem(KEEP, t); } catch (e) {} return JSON.parse(t); }
     catch (e) { const t = localStorage.getItem(KEEP); if (t) return JSON.parse(t); throw e; }
   }
   async function open(f) {
@@ -58,7 +58,7 @@ body{margin:0;min-height:100vh;background:#F2F4F7;color:var(--ink);font-family:-
   document.body.innerHTML = `<main class="gate">
     <img src="kakeibo-192.png" alt="">
     <h1>わが家の家計簿</h1>
-    <p>noteの記事に書いてある購入コードを入れると開きます。一度開けば、この端末では次からコードなしで開けます。</p>
+    <p>noteの記事に書いてある購入コードを入れると開きます。一度開けば、この端末では次からコードなしで開けます。</p><p style="font-size:13px">前に使っていたのにこの画面が出たときも、同じコードを入れてください。Googleドライブで共有していた記録は、開いたあとの画面から元に戻せます。</p>
     <form id="f" autocomplete="off"><label for="code">購入コード</label><input id="code" inputmode="latin" autocapitalize="characters" spellcheck="false" placeholder="KAKE-XXXX-XXXX"><button class="go" type="submit">開く</button><div class="hint" id="hint"></div></form>
     <div class="sub"><button type="button" data-go="kakeibo-demo.html">お試し版を使ってみる</button><button type="button" data-go="https://note.com/tmsora8496/n/n76c5e7c5bfd1">購入について（note）</button></div>
   </main>`;
