@@ -325,7 +325,7 @@ html,body{overflow-x:clip}
 .sw-row{touch-action:pan-y;position:relative}
 .sw-row.sw-on{overflow:visible!important;z-index:1}
 .sw-row.sw-on::after{content:"削除";position:absolute;top:0;bottom:0;left:100%;width:140px;margin-left:8px;border-radius:12px;background:#DC2626;color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;padding-left:16px;opacity:var(--sw,0)}
-.stp{display:flex;list-style:none;margin:0 0 12px;padding:0;counter-reset:stp}
+.stp{display:flex;list-style:none;margin:16px 0 14px;padding:4px 0 0;counter-reset:stp}
 .stp li{flex:1;text-align:center;font-size:12px;line-height:1.4;color:var(--faint,#9AA3B2);position:relative;padding-top:32px;counter-increment:stp}
 .stp li::before{content:counter(stp);position:absolute;top:0;left:50%;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;background:#E5E7EB;color:#6B7280;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;transition:background .25s,color .25s;z-index:1}
 .stp li::after{content:"";position:absolute;top:12px;left:calc(50% + 15px);right:calc(-50% + 15px);height:2px;background:#E5E7EB;transition:background .25s}
