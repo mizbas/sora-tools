@@ -226,7 +226,17 @@ function parseOne(text){
   }
   return o;
 }
-const parseMany=t=>t.split(/^\s*-{3,}\s*$/m).flatMap(b=>b.split(/(?=^\s*\**(?:レシピ名|料理名)\s*[:：])/m)).map(parseOne).filter(o=>o.name||o.items.length);
+function unflatten(t){
+  t=t.normalize('NFKC').replace(/```[a-z]*/gi,'');
+  t=t.replace(/\s*(?<![^\s])-{3,}(?![^\s])\s*/g,'\n---\n');
+  t=t.replace(/\s*(レシピ名|料理名|よみがな|人数|分類|ジャンル|材料|手順|作り方)\s*:/g,'\n$1:');
+  t=t.replace(/(材料:|手順:|作り方:)[ \t]+/g,'$1\n');
+  t=t.replace(/[ \t]+(?=[^\s|]+\|[^|\n]*\|)/g,'\n');
+  t=t.replace(/(\|[^|\s]*)[ \t]+(?=\S)/g,'$1\n');
+  t=t.replace(/。[ \t]+/g,'。\n');
+  return t;
+}
+const parseMany=t=>unflatten(t).split(/^\s*-{3,}\s*$/m).flatMap(b=>b.split(/(?=^\s*\**(?:レシピ名|料理名)\s*[:：])/m)).map(parseOne).filter(o=>o.name||o.items.length);
 
 function guessTitle(t,ings){const ls=t.split('\n').map(l=>l.trim()).filter(l=>l.length>=3&&l.length<=20&&!/[、。!！?？]|材料|作り方|レシピ|保存|フォロー|いいね|続きを読む|こちら|\d{1,2}:\d\d/.test(l));const m=ls.find(l=>/^([■◆●]|[A-Za-z]\s)/.test(l))||ls.find(l=>/(鍋|炒め|丼|パスタ|スープ|煮|焼き|サラダ|ラーメン|カレー|グラタン|和え)$/.test(l));if(m)return m.replace(/^([■◆●・\s]|[A-Za-z](?=\s))+/,'').trim();return ings.length?ings.slice(0,2).join('と')+'の献立':'名前なしの献立'}
 function build(c){c.imgs=c.parts.map(x=>x.u);c.text=c.parts.map(x=>x.text).join('\n');c.search=c.parts.map(x=>x.search).join('\n');c.ings=ingredientsOf(c.search);c.title=guessTitle(c.text,c.ings);c.tags=TAGS.filter(([,re])=>re.test(c.search)).map(([n])=>n);judge(c);return c}
