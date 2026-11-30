@@ -57,6 +57,7 @@ mark{background:var(--accs);color:inherit}
   <label class="btn main" for="files" style="display:inline-flex;align-items:center">スクショを選ぶ</label>
   <input id="files" type="file" accept="image/*" multiple hidden>
   <label class="opt"><input type="checkbox" id="hq" checked> 高精度（3回読み・時間がかかる）</label>
+  <label class="opt"><input type="checkbox" id="grp"> 続けて撮ったスクショ（15秒以内）を1つにまとめる</label>
 </div>
 <div id="status">はじめての読み取りは、文字データ（約3MB）の読み込みに少し時間がかかります。</div>
 <div class="bar"><i id="prog"></i></div>
@@ -105,16 +106,17 @@ function ingredientsOf(s){const hit=ING.filter(w=>s.includes(w));return hit.filt
 function guessTitle(t,ings){const ls=t.split('\n').map(l=>l.trim()).filter(l=>l.length>=3&&l.length<=20&&!/[、。!！?？]|材料|作り方|レシピ|保存|フォロー|いいね|続きを読む|こちら|\d{1,2}:\d\d/.test(l));const m=ls.find(l=>/^([■◆●]|[A-Za-z]\s)/.test(l))||ls.find(l=>/(鍋|炒め|丼|パスタ|スープ|煮|焼き|サラダ|ラーメン|カレー|グラタン|和え)$/.test(l));if(m)return m.replace(/^([■◆●・\s]|[A-Za-z](?=\s))+/,'').trim();return ings.length?ings.slice(0,2).join('と')+'の献立':'名前なしの献立'}
 document.getElementById('files').addEventListener('change',async e=>{
   const files=[...e.target.files].sort((a,b)=>a.lastModified-b.lastModified);e.target.value='';if(!files.length)return;
-  const spread=files[files.length-1].lastModified-files[0].lastModified,useTime=spread>3000;
-  const groups=[];for(const f of files){const g=groups[groups.length-1];if(g&&useTime&&f.lastModified-g.last<90000){g.files.push(f);g.last=f.lastModified}else groups.push({files:[f],last:f.lastModified})}
+  const spread=files[files.length-1].lastModified-files[0].lastModified,useTime=$('#grp').checked&&spread>3000;
+  const groups=[];for(const f of files){const g=groups[groups.length-1];if(g&&useTime&&f.lastModified-g.last<15000){g.files.push(f);g.last=f.lastModified}else groups.push({files:[f],last:f.lastModified})}
   const hq=$('#hq').checked;let done=0;const total=files.length;
   try{
-    for(const g of groups){const card={id:Date.now()+Math.random(),imgs:[],text:'',search:'',time:g.last};
-      for(const f of g.files){status(`読み取り中… ${done+1}/${total}枚目`,0.2+0.8*done/total);const{im,u}=await loadImg(f);const r=await ocr(im,hq);card.imgs.push(u);card.text+=r.text+'\n';card.search+=r.search+'\n';done++}
-      card.ings=ingredientsOf(card.search);card.title=guessTitle(card.text,card.ings);card.tags=TAGS.filter(([,re])=>re.test(card.search)).map(([n])=>n);cards.unshift(card);render()}
-    status(`${total}枚を${groups.length}つの献立にまとめました。${useTime?'':'撮影時刻がわからないため1枚ずつカードにしています。'}`,1);
+    for(const g of groups){const card={id:Date.now()+Math.random(),parts:[],time:g.last};
+      for(const f of g.files){status(`読み取り中… ${done+1}/${total}枚目`,0.2+0.8*done/total);const{im,u}=await loadImg(f);const r=await ocr(im,hq);card.parts.push({u,text:r.text,search:r.search});done++}
+      build(card);cards.unshift(card);render()}
+    status(useTime?`${total}枚を${groups.length}つの献立にまとめました。違う献立が混ざっていたら「1枚ずつに分ける」で戻せます。`:`${total}枚を1枚ずつカードにしました。同じ献立のスクショは「下のカードとまとめる」で1つにできます。`,1);
   }catch(err){status('読み取りでエラーが出ました：'+(err&&err.message||err),0)}
 });
+function build(c){c.imgs=c.parts.map(x=>x.u);c.text=c.parts.map(x=>x.text).join('\n');c.search=c.parts.map(x=>x.search).join('\n');c.ings=ingredientsOf(c.search);c.title=guessTitle(c.text,c.ings);c.tags=TAGS.filter(([,re])=>re.test(c.search)).map(([n])=>n);return c}
 function render(){
   const q=$('#q').value.trim();const list=q?cards.filter(c=>c.search.includes(q)||c.title.includes(q)||c.tags.includes(q)):cards;
   if(!cards.length){$('#cards').innerHTML='<p class="empty">まだカードはありません。スクショを選ぶとここに並びます。</p>';return}
@@ -137,9 +139,9 @@ document.addEventListener('click',e=>{
   const find=id=>cards.findIndex(c=>String(c.id)===id);
   if(t.dataset.del){cards.splice(find(t.dataset.del),1);render()}
   if(t.dataset.merge){const i=find(t.dataset.merge),n=cards[i+1];if(!n){status('下にまとめられるカードがありません。');return}
-    const a=cards[i];n.imgs=[...n.imgs,...a.imgs];n.text+=a.text;n.search+=a.search;n.ings=ingredientsOf(n.search);n.tags=[...new Set([...n.tags,...a.tags])];cards.splice(i,1);render()}
+    const a=cards[i];n.parts=[...n.parts,...a.parts];build(n);cards.splice(i,1);render()}
   if(t.dataset.split){const i=find(t.dataset.split),c=cards[i];
-    const news=c.imgs.map((u,k)=>({...c,id:Date.now()+k+Math.random(),imgs:[u]}));cards.splice(i,1,...news);render()}
+    const news=c.parts.map((x,k)=>build({id:Date.now()+k+Math.random(),time:c.time,parts:[x]}));cards.splice(i,1,...news);render()}
   if(t.id==='copy'){const txt=shop.map(w=>'・'+w).join('\n');navigator.clipboard.writeText(txt).then(()=>$('#copied').textContent='コピーしました').catch(()=>$('#copied').textContent='コピーできませんでした')}
 });
 $('#q').addEventListener('input',render);
