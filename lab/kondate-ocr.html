@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>献立スクショ保管庫</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: やさしい台所のメモ帳。試作なので落ち着いて、道具として。
+   IDEA: 冷蔵庫に貼るレシピカードの束
+   PICTURE: 取り込んだスクショの束そのもの（カードの列）
+   COLOUR: 生成りの紙、焦げ茶の文字、トマトの赤を一点
+   TYPE/LAYOUT: Zen Maru Gothic、1カラム、スマホ優先 */
+:root{color-scheme:light dark;--bg:light-dark(#fbf6ee,#1d1915);--card:light-dark(#fffdf9,#27221d);--ink:light-dark(#3a2a1e,#f1e7da);--sub:light-dark(#7d6a5a,#b9a896);--line:light-dark(#eadfce,#3a322a);--acc:#d9482f;--accs:light-dark(#fde5df,#4a2219);--chip:light-dark(#f3ead9,#342c24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:24px max(4vw,14px) 64px}
+h1{font-size:30px;line-height:1.15;margin:0 0 6px}
+.lead{color:var(--sub);margin:0 0 18px;font-size:15px}
+.drop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px;border:2px dashed var(--line);border-radius:16px;background:var(--card)}
+.btn{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.opt{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--sub)}
+#status{font-size:14px;color:var(--sub);margin:10px 2px 0;min-height:1.6em}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.search{margin:22px 0 10px;display:flex;gap:8px}
+.search input{flex:1;font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.shots{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.shots img{height:180px;border-radius:10px;scroll-snap-align:start;flex:none;border:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.title{font-size:18px;font-weight:700;margin:10px 0 0}
+.meta{font-size:13px;color:var(--sub)}
+.chip{font:inherit;font-size:14px;border:0;border-radius:999px;padding:6px 12px;background:var(--chip);color:var(--ink);cursor:pointer;min-height:36px}
+.chip.on{background:var(--accs);color:var(--acc)}
+.tag{font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--sub)}
+details{margin-top:10px}summary{cursor:pointer;color:var(--sub);font-size:14px;min-height:32px}
+pre{white-space:pre-wrap;font:13px/1.7 inherit;background:var(--bg);padding:10px;border-radius:10px;max-height:300px;overflow:auto}
+mark{background:var(--accs);color:inherit}
+.list{position:sticky;bottom:12px;margin-top:20px}
+.list .card{border-color:var(--acc)}
+.empty{color:var(--sub);text-align:center;padding:30px 10px}
+.note{font-size:13px;color:var(--sub);margin-top:24px}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>献立スクショ保管庫</h1>
+<p class="lead">インスタで撮った献立のスクショをまとめて選ぶと、文字を読み取って検索できるカードにします。読み取りはこの端末の中だけで行い、AIも使いません。</p>
+<div class="drop">
+  <label class="btn main" for="files" style="display:inline-flex;align-items:center">スクショを選ぶ</label>
+  <input id="files" type="file" accept="image/*" multiple hidden>
+  <label class="opt"><input type="checkbox" id="hq" checked> 高精度（3回読み・時間がかかる）</label>
+</div>
+<div id="status">はじめての読み取りは、文字データ（約3MB）の読み込みに少し時間がかかります。</div>
+<div class="bar"><i id="prog"></i></div>
+
+<div class="search"><input id="q" type="search" placeholder="鶏むね、レンジ、作り置き" aria-label="保管庫を検索"></div>
+<div id="cards"><p class="empty">まだカードはありません。スクショを選ぶとここに並びます。</p></div>
+
+<div class="list" id="listBox" hidden><div class="card"><div class="meta">買い物リスト（材料をタップで追加・外す）</div><div class="row" id="list"></div><div class="row"><button class="btn" id="copy">リストをコピー</button><span class="meta" id="copied"></span></div></div></div>
+
+<p class="note">試作版です。カードはページを閉じると消えます。材料の候補は、よく使う食材の辞書と照らし合わせて出しています。</p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+{
+const ING=['鶏むね肉','鶏もも肉','鶏むね','鶏もも','ささみ','手羽元','手羽先','鶏ひき肉','豚バラ肉','豚バラ','豚ロース肉','豚ロース','豚こま','豚ひき肉','合挽肉','合いびき肉','ひき肉','牛肉','牛こま','ベーコン','ウインナー','ハム','焼豚','鮭','さば','ツナ','えび','いか','しらす','卵','たまご','半熟たまご','豆腐','厚揚げ','油揚げ','納豆','キャベツ','白菜','玉ねぎ','長ねぎ','白ネギ','青ネギ','ねぎ','にんじん','じゃがいも','大根','ごぼう','れんこん','なす','ピーマン','パプリカ','トマト','ミニトマト','きゅうり','ほうれん草','小松菜','もやし','ブロッコリー','かぼちゃ','さつまいも','しめじ','えのき','しいたけ','舞茸','エリンギ','アボカド','レタス','サンチュ','大葉','キムチ','にら','春雨','餃子の皮','パスタ','うどん','中華蒸し麺','中華麺','ご飯','米','チーズ','粉チーズ','牛乳','生クリーム','バター','片栗粉','小麦粉','パン粉','醤油','みりん','酒','砂糖','塩','こしょう','味噌','みそ','酢','ポン酢','めんつゆ','麺つゆ','顆粒だし','鶏がら','コンソメ','ケチャップ','マヨネーズ','ウスターソース','オイスターソース','コチュジャン','豆板醤','ごま油','オリーブオイル','サラダ油','すりごま','いりごま','にんにく','生姜','しょうが','柚子胡椒','パセリ'];
+const FIX=[[/ごさま油/g,'ごま油'],[/柚子胡[板坂]/g,'柚子胡椒'],[/[基天顆][粒極]だし/g,'顆粒だし'],[/卒雨/g,'春雨'],[/半熱/g,'半熟'],[/すりゴマ/g,'すりごま'],[/合挽き肉/g,'合挽肉']];
+const TAGS=[['鶏肉',/鶏|ささみ|手羽/],['豚肉',/豚|ベーコン|焼豚/],['牛肉',/牛肉|牛こま/],['ひき肉',/ひき肉|挽肉|ひきにく/],['魚介',/鮭|さば|ツナ|えび|いか|しらす/],['麺',/パスタ|うどん|麺|春雨/],['レンジ',/レンジ|600W|500W/i],['作り置き',/作り置き|冷凍|保存容器|日持ち/],['鍋・スープ',/鍋|スープ/]];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cards=[],shop=[],worker=null;
+const status=(t,p)=>{$('#status').textContent=t;if(p!=null)$('#prog').style.width=Math.round(p*100)+'%'};
+const clean=t=>{t=t.replace(/([^\x00-\x7F])[ \t]+(?=[^\x00-\x7F])/g,'$1');for(const[a,b]of FIX)t=t.replace(a,b);return t};
+async function getWorker(){
+  if(worker)return await worker;
+  worker=Tesseract.createWorker('jpn',1,{logger:m=>{if(m.status&&/load|initializ/.test(m.status))status('準備中：文字データを読み込んでいます',(m.progress||0)*0.2)}});
+  const to=new Promise((_,ng)=>setTimeout(()=>ng(new Error('90秒たっても文字データを読み込めませんでした。通信状態を確認して、ページを開き直してください')),90000));
+  try{worker=await Promise.race([worker,to])}catch(e){worker=null;throw e}
+  return worker;
+}
+function loadImg(file){return new Promise((ok,ng)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>ok({im,u});im.onerror=ng;im.src=u})}
+function pass(im,mode){
+  const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
+  const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height),p=d.data;
+  let sum=0;for(let i=0;i<p.length;i+=16)sum+=p[i]*.3+p[i+1]*.59+p[i+2]*.11;const dark=sum/(p.length/16)<128;
+  for(let i=0;i<p.length;i+=4){let g=p[i]*.3+p[i+1]*.59+p[i+2]*.11,v;
+    if(mode==='auto'){if(dark)g=255-g;v=g<140?0:255}else if(mode==='white'){v=g>215?0:255}else{v=g<110?0:255}
+    p[i]=p[i+1]=p[i+2]=v}
+  x.putImageData(d,0,0);return c;
+}
+async function ocr(im,hq){
+  const w=await getWorker();const modes=hq?['auto','white','dark']:['auto'];let all=[],best={c:-1,t:''};
+  for(const m of modes){const r=await w.recognize(pass(im,m));const t=clean(r.data.text);all.push(t);if(r.data.confidence>best.c)best={c:r.data.confidence,t}}
+  return{text:best.t,search:all.join('\n')};
+}
+function ingredientsOf(s){const hit=ING.filter(w=>s.includes(w));return hit.filter(w=>!hit.some(o=>o!==w&&o.includes(w)))}
+function guessTitle(t,ings){const ls=t.split('\n').map(l=>l.trim()).filter(l=>l.length>=3&&l.length<=20&&!/[、。!！?？]|材料|作り方|レシピ|保存|フォロー|いいね|続きを読む|こちら|\d{1,2}:\d\d/.test(l));const m=ls.find(l=>/^([■◆●]|[A-Za-z]\s)/.test(l))||ls.find(l=>/(鍋|炒め|丼|パスタ|スープ|煮|焼き|サラダ|ラーメン|カレー|グラタン|和え)$/.test(l));if(m)return m.replace(/^([■◆●・\s]|[A-Za-z](?=\s))+/,'').trim();return ings.length?ings.slice(0,2).join('と')+'の献立':'名前なしの献立'}
+document.getElementById('files').addEventListener('change',async e=>{
+  const files=[...e.target.files].sort((a,b)=>a.lastModified-b.lastModified);e.target.value='';if(!files.length)return;
+  const spread=files[files.length-1].lastModified-files[0].lastModified,useTime=spread>3000;
+  const groups=[];for(const f of files){const g=groups[groups.length-1];if(g&&useTime&&f.lastModified-g.last<90000){g.files.push(f);g.last=f.lastModified}else groups.push({files:[f],last:f.lastModified})}
+  const hq=$('#hq').checked;let done=0;const total=files.length;
+  try{
+    for(const g of groups){const card={id:Date.now()+Math.random(),imgs:[],text:'',search:'',time:g.last};
+      for(const f of g.files){status(`読み取り中… ${done+1}/${total}枚目`,0.2+0.8*done/total);const{im,u}=await loadImg(f);const r=await ocr(im,hq);card.imgs.push(u);card.text+=r.text+'\n';card.search+=r.search+'\n';done++}
+      card.ings=ingredientsOf(card.search);card.title=guessTitle(card.text,card.ings);card.tags=TAGS.filter(([,re])=>re.test(card.search)).map(([n])=>n);cards.unshift(card);render()}
+    status(`${total}枚を${groups.length}つの献立にまとめました。${useTime?'':'撮影時刻がわからないため1枚ずつカードにしています。'}`,1);
+  }catch(err){status('読み取りでエラーが出ました：'+(err&&err.message||err),0)}
+});
+function render(){
+  const q=$('#q').value.trim();const list=q?cards.filter(c=>c.search.includes(q)||c.title.includes(q)||c.tags.includes(q)):cards;
+  if(!cards.length){$('#cards').innerHTML='<p class="empty">まだカードはありません。スクショを選ぶとここに並びます。</p>';return}
+  if(!list.length){$('#cards').innerHTML=`<p class="empty">「${esc(q)}」が入った献立は見つかりませんでした。</p>`;return}
+  const hl=t=>{let s=esc(t);if(q)s=s.split(esc(q)).join('<mark>'+esc(q)+'</mark>');return s};
+  $('#cards').innerHTML=list.map((c,i)=>`<div class="card" data-id="${c.id}">
+    <div class="shots">${c.imgs.map(u=>`<img src="${u}" alt="スクショ">`).join('')}</div>
+    <p class="title">${esc(c.title)}</p>
+    <div class="meta">${c.imgs.length}枚 ・ ${new Date(c.time).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</div>
+    <div class="row">${c.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+    <div class="row">${c.ings.length?c.ings.map(w=>`<button class="chip${shop.includes(w)?' on':''}" data-w="${esc(w)}">${esc(w)}</button>`).join(''):'<span class="meta">材料の候補は見つかりませんでした</span>'}</div>
+    <details><summary>読み取った文字を見る</summary><pre>${hl(c.text.trim())}</pre></details>
+    <div class="row"><button class="btn" data-merge="${c.id}">下のカードとまとめる</button>${c.imgs.length>1?`<button class="btn" data-split="${c.id}">1枚ずつに分ける</button>`:''}<button class="btn" data-del="${c.id}">削除</button></div>
+  </div>`).join('');
+}
+function renderList(){$('#listBox').hidden=!shop.length;$('#list').innerHTML=shop.map(w=>`<button class="chip on" data-w="${esc(w)}">${esc(w)} ×</button>`).join('')}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.w){const w=t.dataset.w;shop=shop.includes(w)?shop.filter(x=>x!==w):[...shop,w];render();renderList();return}
+  const find=id=>cards.findIndex(c=>String(c.id)===id);
+  if(t.dataset.del){cards.splice(find(t.dataset.del),1);render()}
+  if(t.dataset.merge){const i=find(t.dataset.merge),n=cards[i+1];if(!n){status('下にまとめられるカードがありません。');return}
+    const a=cards[i];n.imgs=[...n.imgs,...a.imgs];n.text+=a.text;n.search+=a.search;n.ings=ingredientsOf(n.search);n.tags=[...new Set([...n.tags,...a.tags])];cards.splice(i,1);render()}
+  if(t.dataset.split){const i=find(t.dataset.split),c=cards[i];
+    const news=c.imgs.map((u,k)=>({...c,id:Date.now()+k+Math.random(),imgs:[u]}));cards.splice(i,1,...news);render()}
+  if(t.id==='copy'){const txt=shop.map(w=>'・'+w).join('\n');navigator.clipboard.writeText(txt).then(()=>$('#copied').textContent='コピーしました').catch(()=>$('#copied').textContent='コピーできませんでした')}
+});
+$('#q').addEventListener('input',render);
+getWorker().then(()=>{if(!cards.length)status('準備ができました。スクショを選んでください。',0)}).catch(err=>status('文字データを読み込めませんでした：'+(err&&err.message||err),0));
+}
+</script>
+</body>
+</html>
