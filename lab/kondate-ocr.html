@@ -120,7 +120,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let cards=[],shop=[],worker=null;
 const status=(t,p)=>{$('#status').textContent=t;if(p!=null)$('#prog').style.width=Math.round(p*100)+'%'};
 const jp=l=>(l.match(/[ぁ-んァ-ヶ一-龠]/g)||[]).length;
-const clean=t=>{t=t.split('\n').filter(l=>{const n=l.replace(/\s/g,'').length;return !n||jp(l)/n>=0.35||/材料|食材|作り方|つくり方|人分|人前/.test(l)||/\d\s*(g|ml|cc|個|本|枚|玉|株)/.test(l)||/[a-z]{3}/i.test(l)}).join('\n');t=t.replace(/([^\x00-\x7F])[ \t]+(?=[^\x00-\x7F])/g,'$1');for(const[a,b]of FIX)t=t.replace(a,b);return t};
+const clean=t=>{t=t.split('\n').filter(l=>{const n=l.replace(/\s/g,'').length;return !n||jp(l)/n>=0.35||/材料|食材|作り方|つくり方|人分|人前/.test(l)||/\d\s*(g|ml|cc|個|本|枚|玉|株)/.test(l)||/[a-z]{3}/i.test(l)}).join('\n');t=t.replace(/([^\x00-\x7F])[ \t]+(?=[^\x00-\x7F])/g,'$1');for(const[a,b]of FIX)t=t.replace(a,b);return fixText(t)};
 
 async function getWorker(){
   if(worker)return await worker;
@@ -144,6 +144,45 @@ async function ocr(im,hq){
   for(const m of modes){const r=await w.recognize(pass(im,m));const t=clean(r.data.text);all.push(t);if(r.data.confidence>best.c)best={c:r.data.confidence,t}}
   return{text:best.t,search:all.join('\n'),conf:best.c};
 }
+
+
+/* ---- クセ直し（正解つき画像480枚と本物24枚で確認したルール） ---- */
+const FD="鶏むね肉 鶏もも肉 鶏ささみ ささみ 手羽元 手羽先 手羽中 鶏ひき肉 砂肝 鶏レバー 豚バラ肉 豚ロース肉 豚こま切れ肉 豚こま 豚肩ロース 豚ひき肉 豚ヒレ肉 合挽肉 合いびき肉 牛こま切れ肉 牛肉 牛バラ肉 ひき肉 ベーコン ハム 生ハム ウインナー ソーセージ 焼豚 鮭 生鮭 さば サバ缶 ツナ缶 ツナ えび むきえび いか たこ しらす ちりめんじゃこ ぶり たら あさり ほたて かに風味かまぼこ ちくわ かまぼこ はんぺん 卵 たまご 卵黄 卵白 溶き卵 半熟たまご 温泉卵 豆腐 絹豆腐 木綿豆腐 厚揚げ 油揚げ 納豆 キャベツ 白菜 玉ねぎ 新玉ねぎ 長ねぎ 白ネギ 青ネギ 小ねぎ 万能ねぎ にんじん 人参 じゃがいも さつまいも 里芋 長芋 大根 かぶ ごぼう れんこん なす ピーマン パプリカ トマト ミニトマト きゅうり ほうれん草 小松菜 チンゲン菜 水菜 春菊 レタス サンチュ もやし 豆苗 ブロッコリー カリフラワー アスパラガス オクラ ズッキーニ かぼちゃ とうもろこし コーン 枝豆 しめじ えのき しいたけ 舞茸 エリンギ マッシュルーム アボカド 大葉 にら セロリ みょうが 生姜 しょうが にんにく ニンニク 春雨 餃子の皮 ワンタンの皮 パスタ スパゲッティ うどん そば 焼きそば 中華麺 中華蒸し麺 そうめん ご飯 白米 米 食パン 小麦粉 薄力粉 片栗粉 パン粉 天かす チーズ 粉チーズ ピザ用チーズ とろけるチーズ クリームチーズ 牛乳 豆乳 生クリーム バター ヨーグルト 醤油 しょうゆ 薄口醤油 みりん 酒 お酒 料理酒 砂糖 きび砂糖 塩 こしょう 胡椒 塩こしょう 塩胡椒 黒こしょう 黒胡椒 味噌 みそ 酢 お酢 米酢 ポン酢 めんつゆ 白だし 顆粒だし だし汁 和風だしの素 鶏がらスープの素 中華だし コンソメ ケチャップ マヨネーズ ウスターソース 中濃ソース オイスターソース 焼肉のたれ コチュジャン 豆板醤 甜麺醤 ごま油 オリーブオイル サラダ油 米油 すりごま いりごま 白ごま 黒ごま ごま 七味唐辛子 一味唐辛子 赤唐辛子 鷹の爪 ラー油 柚子胡椒 わさび からし カレー粉 カレールウ はちみつ レモン汁 キムチ 水 お湯 パセリ のり 刻みのり かつお節 青のり 昆布 塩昆布".split(' '),FDS=new Set(FD);
+const FLIQ=new Set('水 お湯 牛乳 豆乳 生クリーム 醤油 しょうゆ みりん 酒 料理酒 酢 ポン酢 めんつゆ 白だし だし汁 ごま油 オリーブオイル サラダ油 米油 レモン汁'.split(' '));
+const FJUNK=new Set([...'文支衣大和のGmA$〇◎●○・凶図口ロ!|_~@Oo-']);
+const FU='(?:g|kg|ml|cc|個|本|枚|片|玉|袋|株|丁|束|缶|パック|カップ|切れ|尾|房|cm|等分)';
+const FCONF=[[/胡[板極概李坂]/,'胡椒'],[/(^|[文支大衣和の〇])器油/,'$1醤油'],[/[首頼台器基天碧]粒だし/,'顆粒だし'],[/八ム/,'ハム'],[/^[表ホ]ネギ/,'青ネギ'],[/^パター/,'バター'],[/^ごど?ごま油/,'ごま油'],[/^選ま油/,'ごま油'],[/^白さま/,'白ごま']];
+function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c.push(Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1])));p=c}return p[b.length]}
+function fixAmount(l){
+  l=l.replace(/mL/g,'ml').replace(/nml/g,'ml');
+  l=l.replace(/(?<![\d/])(?:17|1?[jlIDL|!！])\s*\/\s*([234])/g,'1/$1');
+  l=l.replace(new RegExp('(?<![\\d/])(?<!\\d )/\\s*([234])(?=\\s*'+FU+')','g'),'1/$1');
+  l=l.replace(new RegExp('(?<!\\d)17([234])(?=\\s*(?:'+FU+'|$))','g'),'1/$1');
+  l=l.replace(/(さじ|と)\s*17([234])(?!\d)/g,'$1 1/$2');
+  l=l.replace(/(大さじ|小さじ)\s*1([234])(?!\d)/g,'$1 1/$2');
+  l=l.replace(new RegExp('(\\d)\\s*(?:[ー一\\-~～…へご]|\\.{2,})+\\s*(\\d)(?=\\s*'+FU+')','g'),'$1〜$2');
+  l=l.replace(/(?<!\d)([1-9]\d?)9(?=\s*(?:g|ml|cc)(?![a-z]))/g,(m,a)=>+a>=2?a+'0':m);
+  return l;
+}
+const FAMT=/[\s….・:：｜|⁝!！]*((?:大さじ|小さじ|カップ)|\d|少々|適量|適宜|お好み|ひとつまみ)/;
+function fixName(l){
+  const lead=l.match(/^[^\w\u3040-\u30ff\u4e00-\u9fff]*/)[0],body=l.slice(lead.length);const mm=body.match(FAMT);
+  if(!mm||mm.index===0)return l;
+  const raw=body.slice(0,mm.index),rest=body.slice(mm.index);let name=raw.replace(/[ !！|｜:：…・.。_\-~]+$/,'');const tail=raw.slice(name.length);
+  if(name.length<2&&!FDS.has(name))return l;
+  for(const[p,r]of FCONF)name=name.replace(p,r);
+  const liquid=/^[\s….・:：｜|⁝!]*\d+(?:\.\d+)?\s*(?:ml|mL|cc)/.test(rest);const done=n=>lead+n+tail+rest;
+  if(FDS.has(name)||FD.some(d=>d.length>=2&&name.startsWith(d)))return done(name);
+  for(let k=1;k<=2&&k<name.length&&FJUNK.has(name[k-1]);k++)if(FDS.has(name.slice(k)))return done(name.slice(k));
+  if(FD.some(d=>d.length>=2&&name.includes(d)))return done(name);
+  let best=null;
+  for(const d of FD){if(d.length<3||Math.abs(d.length-name.length)>1)continue;const e=lev(name,d);if(e>(d.length<=5?1:2))continue;const sc=e-(liquid&&FLIQ.has(d)?.5:0);if(!best||sc<best[0])best=[sc,d]}
+  if(!best&&liquid)for(const d of FLIQ)if(d.length===2&&name.length===2&&lev(name,d)===1)best=[1,d];
+  return done(best?best[1]:name);
+}
+function fixText(t){let inz=false;return t.split('\n').map(l=>{
+  if(/材料|食材/.test(l)){inz=true;return l}if(/作り方|つくり方|手順/.test(l))inz=false;
+  if((inz||(new RegExp('(大さじ|小さじ|\\d\\s*'+FU+')').test(l)&&l.length<30))&&!/[。、]/.test(l))return fixName(fixAmount(l));return l}).join('\n')}
 
 /* ---- 1枚ごとの手がかり ---- */
 function handleOf(t){
@@ -238,7 +277,7 @@ function unflatten(t){
 }
 const parseMany=t=>unflatten(t).split(/^\s*-{3,}\s*$/m).flatMap(b=>b.split(/(?=^\s*\**(?:レシピ名|料理名)\s*[:：])/m)).map(parseOne).filter(o=>o.name||o.items.length);
 
-function guessTitle(t,ings){const ls=t.split('\n').map(l=>l.trim()).filter(l=>l.length>=3&&l.length<=20&&!/[、。!！?？]|材料|作り方|レシピ|保存|フォロー|いいね|続きを読む|こちら|\d{1,2}:\d\d/.test(l));const m=ls.find(l=>/^([■◆●]|[A-Za-z]\s)/.test(l))||ls.find(l=>/(鍋|炒め|丼|パスタ|スープ|煮|焼き|サラダ|ラーメン|カレー|グラタン|和え)$/.test(l));if(m)return m.replace(/^([■◆●・\s]|[A-Za-z](?=\s))+/,'').trim();return ings.length?ings.slice(0,2).join('と')+'の献立':'名前なしの献立'}
+function guessTitle(t,ings){const ls=t.split('\n').map(l=>l.trim()).filter(l=>l.length>=3&&l.length<=20&&!/[、。!！?？…]|\.{2,}|材料|作り方|レシピ|保存|フォロー|いいね|続きを読む|こちら|\d{1,2}:\d\d|大さじ|小さじ|少々|適量|\d+\s*(g|ml|cc|個|本|枚|片|玉|袋|cm)/.test(l));const m=ls.find(l=>/^([■◆●]|[A-Za-z]{1,2}\s)/.test(l))||ls.find(l=>/(鍋|炒め|丼|パスタ|スープ|煮|焼き|サラダ|ラーメン|カレー|グラタン|和え)$/.test(l));if(m)return m.replace(/^([■◆●・\s]|[A-Za-z]{1,2}(?=\s))+/,'').trim();return ings.length?ings.slice(0,2).join('と')+'の献立':'名前なしの献立'}
 function build(c){c.imgs=c.parts.map(x=>x.u);c.text=c.parts.map(x=>x.text).join('\n');c.search=c.parts.map(x=>x.search).join('\n');c.ings=ingredientsOf(c.search);c.title=guessTitle(c.text,c.ings);c.tags=TAGS.filter(([,re])=>re.test(c.search)).map(([n])=>n);judge(c);return c}
 
 document.getElementById('files').addEventListener('change',async e=>{
