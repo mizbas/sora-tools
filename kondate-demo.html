@@ -192,6 +192,15 @@ html,body{overflow-x:clip}
 @media (min-width:640px){.sh.on .shb{animation:mvPop .3s cubic-bezier(.25,.6,.3,1)}}
 #stockList .st{touch-action:pan-y;position:relative}
 @media (prefers-reduced-motion:reduce){.sh.on .shb{animation:mvFade .25s ease-out!important}}
+
+/* ---- デザインの整え（2026-12-01）：極太をやめて大きさで強弱、同じ箱を並べず線で区切る ---- */
+body{letter-spacing:.02em}
+.note,.hint,p{line-height:1.75}
+/* レシピ帳と買い物リスト：1品ずつの箱をやめ、続いている行は1つの箱にまとめて線で区切る */
+.rl,.si{margin:0!important;border-radius:0!important;border-top-width:0!important}
+:not(.rl)+.rl,:not(.si)+.si{border-top-width:1px!important;border-top-left-radius:var(--r-md)!important;border-top-right-radius:var(--r-md)!important}
+.rl .nm,.si b{font-weight:600}
+.rl:not(:has(+.rl)),.si:not(:has(+.si)){border-bottom-left-radius:var(--r-md)!important;border-bottom-right-radius:var(--r-md)!important;margin-bottom:8px!important}
 </style>
 </head>
 <body>
@@ -246,7 +255,7 @@ html,body{overflow-x:clip}
       <button type="button" class="linkb" data-open="kakeibo.html">わが家の家計簿</button>
       <button type="button" class="linkb" data-open="index.html">ほかのツールを見る</button>
       <button type="button" class="linkb" data-open="https://note.com/tmsora8496">noteで更新情報を見る</button></section>
-    <p class="note" style="font-size:11px;text-align:center;margin:18px 0 6px;color:var(--faint)">この画面は 12/1 9:27 版です</p>
+    <p class="note" style="font-size:11px;text-align:center;margin:18px 0 6px;color:var(--faint)">この画面は 12/1 16:48 版です</p>
   </section>
 
   <section class="view" id="v-ings"><div id="ingList"></div></section>
