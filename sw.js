@@ -1,6 +1,6 @@
 // オフラインでも開けるようにするためのキャッシュ（ビルドごとに更新）
-const CACHE = "sora-tools-mx4iopjk";
-const SHELL = ["./", "index.html", "tool.html", "crypto.js?v=mx4iopjk", "app.css", "app.css?v=mx4iopjk", "app.js", "manifest.webmanifest", "kakeibo.html", "kakeibo.webmanifest", "kakeibo-192.png", "kondate.html", "kondate.webmanifest", "kondate-192.png", "icon-192.png", "icon-512.png"];
+const CACHE = "sora-tools-mx5ku8yl";
+const SHELL = ["./", "index.html", "tool.html", "crypto.js?v=mx5ku8yl", "app.css", "app.css?v=mx5ku8yl", "app.js", "manifest.webmanifest", "kakeibo.html", "kakeibo.webmanifest", "kakeibo-192.png", "kondate.html", "kondate.webmanifest", "kondate-192.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

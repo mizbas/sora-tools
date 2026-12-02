@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2B2440">
+<title>やりくり荘（試作）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2B2440;--paper:#FFF8EC;--line:#C9B79C;--accent:#E8735A;--ok:#3F8F5B;--sub:#7A6A58}
+*{box-sizing:border-box}
+html,body{margin:0;background:#2B2440;color:var(--ink);font-family:"DotGothic16",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.hud{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:calc(env(safe-area-inset-top) + 10px) 10px 8px;background:#2B2440;color:#FFF8EC}
+.hud .box{background:#3B3357;border:2px solid #5A4F7E;border-radius:4px;padding:6px 8px}
+.hud .k{font-size:11px;color:#C8BFE6}
+.hud .v{font-size:18px;letter-spacing:.02em}
+.hud .v.big{font-size:22px;color:#FFE08A}
+.stage{position:relative;background:#87BFE0;line-height:0}
+canvas{width:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.tags{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;transform:translate(-50%,-100%);font-size:11px;line-height:1;background:#FFF8EC;color:var(--ink);border:1px solid var(--ink);padding:2px 4px;border-radius:2px;white-space:nowrap}
+.bubble{position:absolute;transform:translate(-50%,-100%);font-size:11px;line-height:1.3;background:#fff;border:1px solid var(--ink);padding:3px 6px;border-radius:6px;white-space:nowrap;animation:pop .2s}
+@keyframes pop{from{transform:translate(-50%,-80%);opacity:0}}
+.panel{flex:1;background:var(--paper);padding:10px 12px calc(env(safe-area-inset-bottom) + 14px)}
+.row{display:flex;gap:8px;margin-bottom:8px}
+button{font:inherit;font-size:14px;color:var(--ink);background:#FFF;border:2px solid var(--ink);border-radius:4px;padding:8px 10px;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+button.pri{background:#FFE08A}
+button.ad{background:#DDF1E3;border-color:var(--ok);box-shadow:0 3px 0 var(--ok);color:#1F5A36}
+button:disabled{opacity:.45}
+.wide{flex:1}
+h2{font-size:15px;margin:12px 0 6px;font-weight:400;border-bottom:2px dashed var(--line);padding-bottom:4px}
+.shop{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.shop button{text-align:left;font-size:13px;padding:6px 8px;box-shadow:0 2px 0 var(--ink)}
+.shop button small{display:block;color:var(--sub);font-size:11px}
+.shop button.own{background:#EFE6D6;color:var(--sub);box-shadow:none;border-style:dashed}
+.log{font-size:12px;color:var(--sub);line-height:1.6;max-height:96px;overflow:auto;margin:0;padding-left:1.2em}
+.link{background:#FFF;border:2px solid var(--line);border-radius:4px;padding:8px 10px;font-size:13px;line-height:1.6}
+.link b{font-weight:400;color:var(--accent)}
+.note{font-size:11px;color:var(--sub);margin:6px 0 0;line-height:1.6}
+.fam{display:flex;gap:6px;flex-wrap:wrap}
+.fam button{font-size:12px;padding:4px 8px;box-shadow:0 2px 0 var(--ink)}
+.fam button.on{background:#FFE08A}
+.toast{white-space:nowrap;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#FFF8EC;padding:8px 14px;border-radius:4px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="box"><div class="k">いまの日付</div><div class="v" id="hDate">1年目 4月1日</div></div>
+    <div class="box"><div class="k">貯金</div><div class="v big" id="hSave">0円</div></div>
+    <div class="box"><div class="k">今月の手取り − 固定費</div><div class="v" id="hFlow">-</div></div>
+    <div class="box"><div class="k">くらしの満足度</div><div class="v" id="hHappy">0</div></div>
+  </div>
+  <div class="stage" id="stage"><canvas id="cv" width="240" height="176"></canvas><div class="tags" id="tags"></div></div>
+  <div class="panel">
+    <div class="row">
+      <button class="pri wide" id="bNext">給料日まで進める</button>
+      <button class="ad" id="bAd" title="試作：本番ではここでリワード動画を流します">動画を見て 2倍</button>
+    </div>
+    <div class="link" id="link"></div>
+    <h2>家具・家電を買う</h2>
+    <div class="shop" id="shop"></div>
+    <h2>できごと</h2>
+    <ol class="log" id="log" reversed></ol>
+    <p class="note">試作版です。動画のボタンは、本番ではリワード動画を流す場所の目印で、今は押すとすぐにボーナスが入ります。家計簿のデータはこの端末の中で読むだけで、どこにも送りません。</p>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const yen = n => Math.round(n).toLocaleString("ja-JP") + "円";
+  const cv = $("cv"), g = cv.getContext("2d"); g.imageSmoothingEnabled = false;
+  const W = cv.width, H = cv.height, FLOOR = 150;
+
+  // ---------- 家計簿（わが家の家計簿）を読む：同じ mizbas.github.io の上なら、この端末の記録が見える ----------
+  function readKakeibo() {
+    let s = null; try { s = JSON.parse(localStorage.getItem("sora.kakeibo.v1") || "null"); } catch (e) {}
+    if (!s || !Array.isArray(s.tx)) return null;
+    const live = a => (a || []).filter(x => x && !x.del);
+    const t = Date.now(), names = [];
+    live(s.devices).filter(v => t - (v.at || 0) < 180 * 864e5).sort((a, b) => (a.at || 0) - (b.at || 0)).forEach(v => { const n = (v.name || "").trim(); if (n && !names.includes(n)) names.push(n); });
+    live(s.tx).slice(-400).forEach(x => { const n = (x.by || "").trim(); if (n && !names.includes(n)) names.push(n); });
+    // 先月、予算内に収まったカテゴリの数
+    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
+    const ym = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+    const bud = {}; live(s.budgets).forEach(b => { if (b.amount > 0) bud[b.cat] = b.amount; });
+    const used = {}; live(s.tx).forEach(x => { if ((x.type || "expense") === "expense" && String(x.date || "").startsWith(ym)) used[x.cat] = (used[x.cat] || 0) + (Number(x.amount) || 0); });
+    const cats = Object.keys(bud), ok = cats.filter(c => (used[c] || 0) <= bud[c]);
+    return { names: names.slice(0, 6), ym, budgetCats: cats.length, okCats: ok.length };
+  }
+  const KB = readKakeibo();
+
+  // ---------- 保存 ----------
+  const SKEY = "sora.yarikuri.v0";
+  const FAMS = { one: ["わたし"], two: ["わたし", "パートナー"], four: ["パパ", "ママ", "おにいちゃん", "いもうと"] };
+  let G; try { G = JSON.parse(localStorage.getItem(SKEY) || "null"); } catch (e) {}
+  if (!G) G = { day: 0, save: 30000, happy: 0, own: ["table"], fam: "two", bonusFor: "", log: ["アパートに引っ越してきた。"] };
+  const store = () => { try { localStorage.setItem(SKEY, JSON.stringify(G)); } catch (e) {} };
+  const members = () => (KB && KB.names.length ? KB.names : FAMS[G.fam] || FAMS.two);
+
+  // ---------- お金のしくみ（試作の数字） ----------
+  const PAY = n => 160000 + n * 70000;       // 手取り（人数で少し増える）
+  const RENT = 62000, UTIL = n => 9000 + n * 3000, FOOD = n => 22000 + n * 14000;
+  const ITEMS = [
+    { id: "table", name: "ちゃぶ台", price: 0, happy: 1 },
+    { id: "fridge", name: "冷蔵庫", price: 45000, happy: 6, note: "食費がちょっと下がる" },
+    { id: "tv", name: "テレビ", price: 38000, happy: 5 },
+    { id: "sofa", name: "ソファ", price: 52000, happy: 7 },
+    { id: "plant", name: "観葉植物", price: 6000, happy: 2 },
+    { id: "aircon", name: "エアコン", price: 68000, happy: 8, note: "夏と冬が快適に" },
+    { id: "shelf", name: "本棚", price: 15000, happy: 3 },
+    { id: "rug", name: "ラグ", price: 9000, happy: 2 },
+  ];
+  const owns = id => G.own.includes(id);
+  const happy = () => G.own.reduce((a, id) => a + (ITEMS.find(i => i.id === id) || { happy: 0 }).happy, 0) * 10;
+  const dateText = d => { const m = Math.floor(d / 30), y = Math.floor(m / 12) + 1, mm = (m + 3) % 12 + 1; return `${y}年目 ${mm}月${d % 30 + 1}日`; };
+  const flow = () => { const n = members().length; return PAY(n) - RENT - UTIL(n) - FOOD(n) * (owns("fridge") ? 0.9 : 1); };
+
+  // ---------- 人（家計簿の名前で登場） ----------
+  const HAIR = ["#3B2A20", "#6B3E26", "#1E1E2A", "#8A5A2B", "#2E3B5A", "#5B2C3A"];
+  const SHIRT = ["#E8735A", "#4C7FBF", "#3F8F5B", "#C9A43B", "#8A63B8", "#D9668A"];
+  let people = [];
+  function makePeople() {
+    const ns = members();
+    people = ns.map((n, i) => ({ name: n, x: 40 + (i * 47) % 170, dir: i % 2 ? -1 : 1, tx: 40 + Math.random() * 170, wait: Math.random() * 60, hair: HAIR[i % HAIR.length], shirt: SHIRT[i % SHIRT.length], kid: G.fam === "four" && !KB && i >= 2, step: 0, say: "", sayT: 0 }));
+    const tg = $("tags"); tg.innerHTML = ns.map((n, i) => `<span class="tag" id="tg${i}"></span>`).join("");
+    ns.forEach((n, i) => $("tg" + i).textContent = n);
+  }
+
+  // ---------- 描画（ドット絵） ----------
+  const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x | 0, y | 0, w | 0, h | 0); };
+  let tick = 0;
+  function drawRoom() {
+    // 外：空と隣の建物
+    const night = (G.day % 30) > 26;
+    R(0, 0, W, H, night ? "#2C3560" : "#9FD0EC");
+    for (let i = 0; i < 6; i++) R(i * 44 - 6, 18 + (i % 3) * 6, 30, 40, night ? "#3A4372" : "#B7DCEF");
+    // 建物の断面（コンクリート）
+    R(0, 20, W, H - 20, "#8E8478"); R(0, 20, W, 6, "#6F665C");
+    // 部屋の壁（壁紙のしま）
+    R(8, 30, W - 16, FLOOR - 30, "#F3E6CF");
+    for (let x = 8; x < W - 8; x += 8) R(x, 30, 1, FLOOR - 30, "#EADAC0");
+    R(8, 30, W - 16, 4, "#D8C6A6");
+    // 窓
+    R(150, 46, 52, 38, "#5E4A36"); R(153, 49, 46, 32, night ? "#24305A" : "#BFE6FA"); R(175, 49, 2, 32, "#5E4A36"); R(153, 64, 46, 2, "#5E4A36");
+    if (!night) { R(160, 54, 8, 3, "#FFFFFF"); R(184, 70, 10, 3, "#FFFFFF"); } else R(188, 54, 4, 4, "#FFF2A8");
+    R(148, 84, 56, 3, "#7B6450");
+    // ドア
+    R(14, 70, 24, 80, "#9A6B45"); R(16, 72, 20, 76, "#B07D52"); R(32, 108, 3, 3, "#E9C46A");
+    // 床（フローリング）と天井
+    R(8, FLOOR, W - 16, 18, "#B98A5A"); for (let x = 8; x < W - 8; x += 24) R(x, FLOOR, 1, 18, "#A0744A");
+    R(8, FLOOR, W - 16, 2, "#8D6440"); R(0, H - 8, W, 8, "#6F665C");
+    // 家具
+    if (owns("rug")) { R(70, FLOOR - 2, 90, 4, "#C96F5B"); R(74, FLOOR - 2, 82, 1, "#E89A82"); }
+    if (owns("shelf")) { R(44, 92, 22, 58, "#7B5636"); for (let y = 98; y < 148; y += 12) { R(46, y, 18, 1, "#5E3F25"); R(47, y - 8, 3, 8, "#C9584A"); R(51, y - 7, 2, 7, "#4C7FBF"); R(54, y - 9, 3, 9, "#E9C46A"); R(58, y - 6, 4, 6, "#3F8F5B"); } }
+    if (owns("fridge")) { R(212, 98, 18, 52, "#E9EEF2"); R(212, 98, 18, 1, "#C5CDD4"); R(212, 118, 18, 1, "#AEB8C2"); R(226, 104, 1, 10, "#8C97A3"); R(226, 124, 1, 16, "#8C97A3"); }
+    if (owns("aircon")) { R(96, 38, 40, 12, "#F7F9FB"); R(96, 47, 40, 3, "#D7DEE5"); R(130, 41, 3, 2, "#3F8F5B"); if (tick % 40 < 20) R(102, 52, 28, 1, "#CFEAF7"); }
+    if (owns("tv")) { R(152, 132, 40, 18, "#6B4A30"); R(156, 106, 32, 24, "#22252E"); R(158, 108, 28, 20, (tick >> 4) % 2 ? "#5BA3D9" : "#6FB3E3"); R(170, 130, 4, 2, "#22252E"); }
+    if (owns("plant")) { R(204, 134, 8, 16, "#B5643C"); R(202, 118, 4, 18, "#3F8F5B"); R(207, 112, 4, 22, "#2F7A4A"); R(210, 120, 5, 12, "#4FA36A"); }
+    if (owns("sofa")) { R(70, 124, 60, 10, "#4C7FBF"); R(66, 120, 8, 30, "#3E6BA3"); R(126, 120, 8, 30, "#3E6BA3"); R(70, 134, 60, 10, "#5A8ED0"); R(72, 144, 3, 6, "#2E4F7A"); R(125, 144, 3, 6, "#2E4F7A"); }
+    // ちゃぶ台（最初からある）
+    R(96, 140, 36, 4, "#A0703F"); R(100, 144, 3, 6, "#7B5636"); R(125, 144, 3, 6, "#7B5636"); R(108, 136, 6, 4, "#FFFFFF"); R(116, 137, 5, 3, "#E9C46A");
+  }
+  function drawPerson(p) {
+    const s = p.kid ? 1.1 : 1.45, h = 22 * s, x = p.x | 0, y = FLOOR - h, leg = p.moving ? ((tick >> 3) % 2) : 0;
+    R(x - 3, FLOOR - 1, 8, 2, "rgba(0,0,0,.15)");
+    R(x - 3, y + 7 * s, 8, 9 * s, p.shirt);                        // 体
+    R(x - 2, y + 16 * s, 3, 6 * s - leg, "#3A3550"); R(x + 2, y + 16 * s, 3, 6 * s - (1 - leg), "#3A3550"); // 足
+    R(x - 3, y, 8, 7 * s, "#F5D0B0");                              // 顔
+    R(x - 3, y - 2, 8, 4, p.hair); R(p.dir > 0 ? x - 3 : x + 4, y, 1, 6, p.hair);
+    R(p.dir > 0 ? x + 2 : x - 1, y + 4, 1, 2, "#2B2440");             // 目
+  }
+  function placeTags() {
+    const rc = cv.getBoundingClientRect(), k = rc.width / W;
+    people.forEach((p, i) => { const t = $("tg" + i); if (!t) return; t.style.left = (p.x + 1) * k + "px"; t.style.top = (FLOOR - (p.kid ? 26 : 34) - 4) * k + "px"; });
+    document.querySelectorAll(".bubble").forEach(b => b.remove());
+    people.forEach(p => { if (p.say && p.sayT > 0) { const b = document.createElement("div"); b.className = "bubble"; b.textContent = p.say; b.style.left = (p.x + 1) * k + "px"; b.style.top = (FLOOR - 52) * k + "px"; $("tags").appendChild(b); } });
+  }
+  const SAYS = ["今月も黒字かな", "特売日だって！", "電気つけっぱなし…", "ソファほしいね", "貯金ふえた？", "お弁当つくろ", "家計簿つけた？"];
+  function step() {
+    tick++;
+    people.forEach(p => {
+      if (p.wait > 0) { p.wait--; p.moving = false; }
+      else { const d = p.tx - p.x; if (Math.abs(d) < 1) { p.wait = 40 + Math.random() * 120; p.tx = 30 + Math.random() * 180; } else { p.dir = Math.sign(d); p.x += p.dir * 0.45; p.moving = true; } }
+      if (p.sayT > 0) p.sayT--; else if (!people.some(q => q.sayT > 0) && Math.random() < 0.002) { p.say = SAYS[(Math.random() * SAYS.length) | 0]; p.sayT = 160; }
+    });
+    drawRoom(); people.slice().sort((a, b) => a.x - b.x).forEach(drawPerson);
+    if (tick % 4 === 0) placeTags();
+    requestAnimationFrame(step);
+  }
+
+  // ---------- 画面 ----------
+  let lastPay = 0;
+  function hud() {
+    $("hDate").textContent = dateText(G.day); $("hSave").textContent = yen(G.save);
+    const f = flow(); $("hFlow").textContent = (f >= 0 ? "+" : "") + yen(f); $("hFlow").style.color = f >= 0 ? "#BFF0C8" : "#FFB4A6";
+    $("hHappy").textContent = happy();
+    $("bAd").disabled = !lastPay;
+    $("shop").innerHTML = ITEMS.filter(i => i.price).map(i => `<button type="button" data-buy="${i.id}" class="${owns(i.id) ? "own" : ""}" ${owns(i.id) || G.save < i.price ? "disabled" : ""}>${i.name}<small>${owns(i.id) ? "持っている" : yen(i.price) + "・満足度+" + i.happy * 10}${i.note && !owns(i.id) ? "・" + i.note : ""}</small></button>`).join("");
+    $("log").innerHTML = G.log.slice(-8).reverse().map(t => `<li>${t}</li>`).join("");
+    const ms = members();
+    let L = "";
+    if (KB) {
+      L = `家計簿から <b>${ms.length}人</b>（${ms.join("・")}）が住んでいます。`;
+      if (KB.budgetCats) {
+        const can = G.bonusFor !== KB.ym && KB.okCats > 0, amt = KB.okCats * 5000;
+        L += `<br>先月（${Number(KB.ym.slice(5))}月）予算内に収まったカテゴリ：<b>${KB.okCats} / ${KB.budgetCats}</b>`;
+        L += can ? `<div class="row" style="margin:6px 0 0"><button type="button" class="pri wide" id="bBonus">がんばりボーナス ${yen(amt)} を受け取る</button></div>` : `<div class="note">${G.bonusFor === KB.ym ? "今月のがんばりボーナスは受け取りました。" : "予算内のカテゴリがあると、ボーナスがもらえます。"}</div>`;
+      } else L += `<div class="note">家計簿で予算を決めると、守れたカテゴリの数だけ「がんばりボーナス」がもらえます。</div>`;
+    } else {
+      L = `だれが住む？<div class="fam" style="margin-top:4px">${[["one", "ひとり"], ["two", "ふたり"], ["four", "家族4人"]].map(([k, t]) => `<button type="button" data-fam="${k}" class="${G.fam === k ? "on" : ""}">${t}</button>`).join("")}</div><div class="note">「わが家の家計簿」をこの端末で使っていると、家族の名前で住人が登場して、予算を守れた月はボーナスがもらえます。</div>`;
+    }
+    $("link").innerHTML = L;
+    const bb = $("bBonus"); if (bb) bb.onclick = () => { const amt = KB.okCats * 5000; G.save += amt; G.bonusFor = KB.ym; addLog(`家計簿で予算を${KB.okCats}つ守れた。がんばりボーナス ${yen(amt)}！`); toast(`がんばりボーナス +${yen(amt)}`); talk("予算まもれたね！"); store(); hud(); };
+    document.querySelectorAll("[data-fam]").forEach(b => b.onclick = () => { G.fam = b.dataset.fam; store(); makePeople(); hud(); });
+    document.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => { const it = ITEMS.find(i => i.id === b.dataset.buy); if (!it || G.save < it.price) return; G.save -= it.price; G.own.push(it.id); addLog(`${it.name}を買った（${yen(it.price)}）。`); talk(it.name + "きた！"); toast(`${it.name}を買いました`); store(); hud(); });
+  }
+  const addLog = t => { G.log.push(`${dateText(G.day)}　${t}`); if (G.log.length > 40) G.log.shift(); };
+  const talk = t => { people.forEach(q => q.sayT = 0); const p = people[(Math.random() * people.length) | 0]; if (p) { p.say = t; p.sayT = 180; } };
+  let tt; const toast = t => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("on"), 1800); };
+
+  $("bNext").onclick = () => {
+    const n = members().length, f = flow();
+    G.day = (Math.floor(G.day / 30) + 1) * 30 + 24;      // 次の月の給料日（25日）
+    G.save += f; lastPay = Math.max(0, f);
+    addLog(`給料日。手取り ${yen(PAY(n))}、家賃・光熱費・食費を払って ${f >= 0 ? "+" : ""}${yen(f)}。`);
+    if (Math.random() < 0.35) { const ev = [["スーパーの特売で食費が浮いた", 4000], ["急な飲み会が入った", -6000], ["ポイントがたまっていた", 2500], ["自転車がパンクした", -3000]][(Math.random() * 4) | 0]; G.save += ev[1]; addLog(`${ev[0]}（${ev[1] > 0 ? "+" : ""}${yen(ev[1])}）。`); }
+    talk(f >= 0 ? "今月も黒字！" : "赤字だ…"); toast(`給料日 ${f >= 0 ? "+" : ""}${yen(f)}`); store(); hud();
+  };
+  $("bAd").onclick = () => { if (!lastPay) return; G.save += lastPay; addLog(`動画を見て、今月の残りが2倍に（+${yen(lastPay)}）。`); toast(`+${yen(lastPay)}（2倍）`); lastPay = 0; store(); hud(); };
+
+  makePeople(); hud(); step();
+  addEventListener("resize", placeTags);
+})();
+</script>
+</body>
+</html>
