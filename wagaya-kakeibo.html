@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="kakeibo-192.png">
-<link rel="stylesheet" href="app.css?v=mx5leocy">
+<link rel="stylesheet" href="app.css?v=mx6zr0kl">
 <style>
 .lp-top{padding:8px 0 4px}
 .lp-top .icon{width:64px;height:64px;border-radius:16px;display:block;margin-top:18px}
@@ -25,6 +25,13 @@
 .cta .main{background:var(--primary);color:#fff}
 .cta .sub2{background:#fff;color:var(--primary);border:1px solid var(--line)}
 .cta small{display:block;text-align:center;color:var(--faint);font-size:12px}
+.cta .main::after{content:"→";display:inline-block;margin-left:8px;transition:transform .2s}
+.cta .main:hover::after,.cta .main:active::after{transform:translateX(4px)}
+.cta .ok{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:2px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--faint)}
+.cta .ok li::before{content:"✓";color:var(--primary);font-weight:700;margin-right:4px}
+.last{text-align:center;margin:28px 0 12px}
+.last h2{font-size:20px;margin:0 0 6px}
+.last p{margin:0 0 14px;color:var(--faint);font-size:14px}
 .card p,.card li{font-size:14px;line-height:1.8}
 .card ul{padding-left:1.2em;margin:6px 0}
 .shot{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin:10px 0 4px}
@@ -66,7 +73,7 @@ details p{margin:8px 0 0}
     <div class="chips"><span>1,000円の買い切り</span><span>家族みんなで使える</span><span>登録・広告なし</span><span>スマホとPC</span></div>
     <div class="cta">
       <a class="main" href="kakeibo-demo.html?from=lp">無料のお試し版を触ってみる</a>
-      <small>見本のデータ入りで、登録なしですぐ開けます</small>
+      <ul class="ok"><li>登録なし</li><li>見本のデータ入り</li><li>すぐ開ける</li></ul>
       <a class="sub2" href="https://note.com/tmsora8496/n/n76c5e7c5bfd1" target="_blank" rel="noopener">購入ページ（note）を見る</a>
     </div>
   </section>
@@ -148,9 +155,14 @@ details p{margin:8px 0 0}
     <p><a href="https://note.com/tmsora8496" target="_blank" rel="noopener">noteで更新情報を見る</a></p>
   </section>
 
-  <div class="cta">
-    <a class="main" href="kakeibo-demo.html?from=lp">無料のお試し版を触ってみる</a>
-    <a class="sub2" href="https://note.com/tmsora8496/n/n76c5e7c5bfd1" target="_blank" rel="noopener">購入ページ（note・1,000円）</a>
+  <div class="last">
+    <h2>まずは1件、入れてみてください</h2>
+    <p>合うかどうかは、触ってみるのがいちばん早いです。</p>
+    <div class="cta">
+      <a class="main" href="kakeibo-demo.html?from=lp">無料のお試し版を触ってみる</a>
+      <ul class="ok"><li>登録なし</li><li>月額なし</li><li>スマホとPC</li></ul>
+      <a class="sub2" href="https://note.com/tmsora8496/n/n76c5e7c5bfd1" target="_blank" rel="noopener">購入ページ（note・1,000円の買い切り）</a>
+    </div>
   </div>
   <p class="foot"><a href="privacy.html">プライバシーポリシー</a> ・ © そらのツール箱</p>
 </div>
